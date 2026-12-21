@@ -43,7 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -270,16 +270,19 @@ private fun Modifier.tvCanvas(artworkUrl: String?): Modifier {
     val tint = animateColorAsState(tintSource, tween(900), label = "canvasTint")
     val top = palette.canvasTop
     val bottom = palette.canvasBottom
-    return drawBehind {
-        drawRect(Brush.verticalGradient(listOf(top, bottom)))
-        if (palette.tintsCanvas) {
-            drawRect(
-                Brush.radialGradient(
-                    colors = listOf(tint.value.copy(alpha = 0.55f), Color.Transparent),
-                    center = Offset(size.width * 0.5f, -size.height * 0.15f),
-                    radius = size.width * 0.75f,
-                ),
-            )
+    return drawWithCache {
+        val base = Brush.verticalGradient(listOf(top, bottom))
+        onDrawBehind {
+            drawRect(base)
+            if (palette.tintsCanvas) {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(tint.value.copy(alpha = 0.55f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, -size.height * 0.15f),
+                        radius = size.width * 0.75f,
+                    ),
+                )
+            }
         }
     }
 }
