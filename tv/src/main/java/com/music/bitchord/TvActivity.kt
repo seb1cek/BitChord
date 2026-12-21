@@ -66,11 +66,7 @@ class TvActivity : ComponentActivity() {
         MusicLink.consume(intent)
     }
 
-    private var isShuttingDown = false
-
-    private fun shutdownAndExit() {
-        if (isShuttingDown) return
-        isShuttingDown = true
+    private fun stopPlaybackInBackground() {
         runCatching {
             val future = androidx.media3.session.MediaController.Builder(
                 applicationContext,
@@ -83,28 +79,24 @@ class TvActivity : ComponentActivity() {
                 ),
             ).buildAsync()
             future.addListener({
-                runCatching { future.get().run { stop(); release() } }
+                runCatching { future.get().run { pause(); release() } }
             }, androidx.core.content.ContextCompat.getMainExecutor(applicationContext))
         }
         runCatching {
             stopService(Intent(applicationContext, com.music.bitchord.playback.PlaybackService::class.java))
         }
-        runCatching { finishAndRemoveTask() }
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            android.os.Process.killProcess(android.os.Process.myPid())
-        }, 250)
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Exit completely when leaving via the TV Home button so no background
-        // threads or RAM stay tied up on low-memory 32-bit TCL TVs.
-        shutdownAndExit()
+        // Pause playback and stop the background service on Home without killing
+        // the process, so resuming the app stays instant.
+        stopPlaybackInBackground()
     }
 
     override fun onDestroy() {
-        if (isFinishing && !isShuttingDown) {
-            shutdownAndExit()
+        if (isFinishing) {
+            stopPlaybackInBackground()
         }
         super.onDestroy()
         TvRefreshRateController.detach()
