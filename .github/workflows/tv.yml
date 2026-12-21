@@ -68,14 +68,14 @@ jobs:
 
       - run: chmod +x gradlew
 
-      - name: Build the TV dev APK
-        run: ./gradlew :tv:assembleDevDebug
+      - name: Build the TV dev release APK (R8 optimized)
+        run: ./gradlew :tv:assembleDevRelease
 
-      - name: Upload the TV dev APK
+      - name: Upload the TV armeabi-v7a release APK
         uses: actions/upload-artifact@v4
         with:
-          name: bitchord-tv-dev-debug
-          path: tv/build/outputs/apk/dev/debug/*universal*.apk
+          name: bitchord-tv-dev-release-armv7
+          path: tv/build/outputs/apk/dev/release/*armeabi-v7a*.apk
 
       - name: Upload build reports
         if: failure()
