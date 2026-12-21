@@ -213,9 +213,14 @@ fun TvChromeScrollEffect(state: LazyListState) {
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 32 }
     }
     LaunchedEffect(scrolled, chrome.epoch) { chrome.contentScrolled = scrolled }
-    val seen = remember { chrome.scrollToTopRequests }
+    var seen by remember { mutableIntStateOf(chrome.scrollToTopRequests) }
     val requests = chrome.scrollToTopRequests
-    LaunchedEffect(requests) { if (requests != seen) state.animateScrollToItem(0) }
+    LaunchedEffect(requests) {
+        if (requests != seen) {
+            seen = requests
+            state.animateScrollToItem(0)
+        }
+    }
 }
 
 @Composable
@@ -225,9 +230,14 @@ fun TvChromeScrollEffect(state: LazyGridState) {
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 32 }
     }
     LaunchedEffect(scrolled, chrome.epoch) { chrome.contentScrolled = scrolled }
-    val seen = remember { chrome.scrollToTopRequests }
+    var seen by remember { mutableIntStateOf(chrome.scrollToTopRequests) }
     val requests = chrome.scrollToTopRequests
-    LaunchedEffect(requests) { if (requests != seen) state.animateScrollToItem(0) }
+    LaunchedEffect(requests) {
+        if (requests != seen) {
+            seen = requests
+            state.animateScrollToItem(0)
+        }
+    }
 }
 
 /** For screens that never scroll under the bar (two-pane Library, Settings). */
@@ -429,7 +439,7 @@ fun TvLockup(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = if (circle) CircleShape else RoundedCornerShape(10.dp)
-    val captionDrop = animateDpAsState(if (focused) 7.dp else 0.dp, LiftDpSpring, label = "captionDrop")
+    val captionOffsetPx = with(LocalDensity.current) { if (focused) 7.dp.toPx() else 0f }
 
     Column(
         // Dp.Unspecified fills the cell it's given — a grid column rather than a shelf slot.
@@ -453,7 +463,7 @@ fun TvLockup(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer { translationY = captionDrop.value.toPx() }
+                .graphicsLayer { translationY = captionOffsetPx }
                 .padding(top = 8.dp),
             horizontalAlignment = if (circle) Alignment.CenterHorizontally else Alignment.Start,
         ) {
