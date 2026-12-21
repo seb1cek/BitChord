@@ -106,8 +106,13 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
      * flight, rather than latched when the party starts, so joining one stops
      * the work already running instead of only the work not yet queued.
      */
+    private val isTelevision: Boolean by lazy {
+        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
     private val stopped: Boolean
-        get() = ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value
+        get() = isTelevision || ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value
 
     /** The last thermal status the system reported; see [overheated]. */
     @Volatile private var thermalStatus = 0
