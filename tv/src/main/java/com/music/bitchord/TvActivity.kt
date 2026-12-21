@@ -66,25 +66,45 @@ class TvActivity : ComponentActivity() {
         MusicLink.consume(intent)
     }
 
-    override fun onDestroy() {
-        // Closing the app (back out of Home, or the task being swiped away)
-        // pauses the music rather than leaving it playing behind the launcher.
-        if (isFinishing) {
-            runCatching {
-                val future = androidx.media3.session.MediaController.Builder(
+    private var isShuttingDown = false
+
+    private fun shutdownAndExit() {
+        if (isShuttingDown) return
+        isShuttingDown = true
+        runCatching {
+            val future = androidx.media3.session.MediaController.Builder(
+                applicationContext,
+                androidx.media3.session.SessionToken(
                     applicationContext,
-                    androidx.media3.session.SessionToken(
+                    android.content.ComponentName(
                         applicationContext,
-                        android.content.ComponentName(
-                            applicationContext,
-                            com.music.bitchord.playback.PlaybackService::class.java,
-                        ),
+                        com.music.bitchord.playback.PlaybackService::class.java,
                     ),
-                ).buildAsync()
-                future.addListener({
-                    runCatching { future.get().run { pause(); release() } }
-                }, androidx.core.content.ContextCompat.getMainExecutor(applicationContext))
-            }
+                ),
+            ).buildAsync()
+            future.addListener({
+                runCatching { future.get().run { stop(); release() } }
+            }, androidx.core.content.ContextCompat.getMainExecutor(applicationContext))
+        }
+        runCatching {
+            stopService(Intent(applicationContext, com.music.bitchord.playback.PlaybackService::class.java))
+        }
+        runCatching { finishAndRemoveTask() }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }, 250)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Exit completely when leaving via the TV Home button so no background
+        // threads or RAM stay tied up on low-memory 32-bit TCL TVs.
+        shutdownAndExit()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing && !isShuttingDown) {
+            shutdownAndExit()
         }
         super.onDestroy()
         TvRefreshRateController.detach()
