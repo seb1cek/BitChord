@@ -110,10 +110,10 @@ private fun sampleDominantColor(bitmap: Bitmap): Color {
     var g = 0L
     var b = 0L
     var weight = 0L
-    for (x in 0 until bitmap.width) {
-        for (y in 0 until bitmap.height) {
-            val pixel = bitmap.getPixel(x, y)
-            if ((pixel ushr 24) < 100) continue
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    for (pixel in pixels) {
+        if ((pixel ushr 24) < 100) continue
             val pr = (pixel shr 16) and 0xff
             val pg = (pixel shr 8) and 0xff
             val pb = pixel and 0xff
@@ -124,8 +124,7 @@ private fun sampleDominantColor(bitmap: Bitmap): Color {
             r += pr * w
             g += pg * w
             b += pb * w
-            weight += w
-        }
+        weight += w
     }
     if (weight == 0L) return Color(0xFF2C2D31)
     val hsv = FloatArray(3)
