@@ -97,7 +97,7 @@ import kotlin.math.floor
 // Focus
 // ─────────────────────────────────────────────────────────────────────────────
 
-private val LiftSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 420f)
+private val LiftSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 520f)
 private val LiftDpSpring = spring<Dp>(dampingRatio = 1f, stiffness = 420f)
 
 /**
@@ -127,22 +127,14 @@ fun Modifier.tvLift(
         animationSpec = LiftSpring,
         label = "tvLiftScale",
     )
-    val shadow = animateDpAsState(
-        targetValue = if (focused && !pressed) elevation else 0.dp,
-        animationSpec = LiftDpSpring,
-        label = "tvLiftShadow",
-    )
     return this
         .focusRequester(requester)
         .zIndex(if (focused) 1f else 0f)
         .graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value
-            shadowElevation = shadow.value.toPx()
             this.shape = shape
             clip = true
-            ambientShadowColor = Color.Black
-            spotShadowColor = Color.Black
         }
 }
 
@@ -389,7 +381,7 @@ fun TvArtwork(
     url: String?,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(10.dp),
-    px: Int = 544,
+    px: Int = 320,
     glyph: ImageVector = Icons.Rounded.MusicNote,
 ) {
     val model = remember(url, px) { url.artworkAt(px) ?: url }
